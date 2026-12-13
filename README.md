@@ -8,6 +8,7 @@ A personal calorie, nutrition and training coach, built as a single-page web app
 
 | Area | Features |
 | --- | --- |
+| Dashboard | Budget − food = remaining hero, quick add row, macro donuts, steps, weight trend with goal projection, calories, protein, streak heatmap |
 | Plan | Daily calorie budget, protein, carbs, fat, steps and water from your profile and goal; optional goal date; pace capped at 1% of body weight a week |
 | Food | One-tap tiles for fixed foods, AI estimate from text or a photo, quick add, copy yesterday, undo |
 | Train | Strength A/B plan by equipment and days a week, cardio and rest days, progression rules |

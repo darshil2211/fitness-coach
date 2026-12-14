@@ -65,6 +65,11 @@ body.setup nav{display:none}
 .quick{display:grid;gap:10px}
 .qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .qhead h2{font-size:20px}
+.oatsbtn{display:flex;align-items:center;gap:14px;width:100%;background:var(--surface);border:2px solid var(--cob);border-radius:22px;padding:14px 18px;cursor:pointer;text-align:left;min-height:72px}
+.oatsbtn i{flex:none;width:44px;height:44px;border-radius:50%;background:var(--cob);color:#fff;display:grid;place-items:center;font:800 24px/1 var(--disp);font-style:normal}
+.oatsbtn b{display:block;font:800 19px/1.2 var(--disp)}.oatsbtn small{color:var(--mute);font-size:14px}
+.oatsbtn.done{border-color:var(--teal)}.oatsbtn.done i{background:var(--teal)}
+.oatsbtn:active{transform:scale(.98)}
 .qrow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
 .qi{flex:0 0 auto;width:200px;scroll-snap-align:start;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 46px 14px 14px;text-align:left;cursor:pointer;position:relative;display:grid;gap:4px}
 .qi b{font-size:15px;line-height:1.2}
@@ -203,7 +208,6 @@ const MEALS=['Breakfast','Lunch','Dinner','Snacks'];
 const TABS=['today','food','train','streaks','progress','coach','settings'];
 /* typical values; edit to your pack labels in Profile → My foods */
 const DEF_FOODS=[
- {id:'oats',name:'Overnight oats bowl',note:'40 g oats, 150 g Greek yogurt, 150 ml milk, 1 scoop protein',kcal:455,p:49,c:43,f:11},
  {id:'th150',name:'Chicken thighs 150 g',note:'Skinless, cooked weight',kcal:269,p:37,c:0,f:12},
  {id:'th200',name:'Chicken thighs 200 g',note:'Skinless, cooked weight',kcal:358,p:50,c:0,f:16},
  {id:'shw',name:'Protein shake (water)',note:'1 scoop',kcal:120,p:24,c:3,f:2},
@@ -306,7 +310,11 @@ function checkin(){
   const delta=r0(clamp(0.25*(obs-P.tdee),-100,100));
   return{ok:true,avg:r0(avg),obs:r0(obs),delta,newT:P.tdee+delta,logged:allLogged.length,weighs:inW.length};
 }
-const foods=()=>P.foods&&P.foods.length?P.foods:DEF_FOODS;
+/* 200 ml 2% milk 100/6.4/9.6/4 + scoop 130/27/3/1.5 + 200 g Greek yogurt 118/22.6/7/0 + 10 g chia 49/1.7/4.2/3.1 + 25 g oats 95/3.3/16.9/1.6 */
+const MYOATS={id:'myoats',name:'My oats bowl',note:'200 ml milk, 1 scoop protein, 200 g Greek yogurt, 10 g chia, 25 g oats',kcal:492,p:61,c:41,f:10};
+const foods=()=>{const l=(P.foods&&P.foods.length?P.foods:DEF_FOODS).filter(x=>x.id!=='oats');return l.some(x=>x.id==='myoats')||P.noMyOats?l:[MYOATS,...l]};
+function oatsBtn(){const t=today(),o=foods().find(x=>x.id==='myoats');if(!o)return '';const done=((D[t]||{}).foods||[]).some(f=>f.pid==='myoats');
+ return `<button class="oatsbtn${done?' done':''}" data-a="oats"><i aria-hidden="true">${done?'✓':'+'}</i><span><b>${done?'Oats logged for breakfast':'Log my oats'}</b><small>${fmt(o.kcal)} kcal, ${fmt(o.p)} g protein${done?'. Tap to add another':''}</small></span></button>`}
 
 /* ---------- training ---------- */
 const X={
@@ -570,6 +578,7 @@ function vToday(){
  </div>
 </section>
 
+${oatsBtn()}
 <section class="quick"><div class="qhead"><h2>Quick add</h2>${mealChips()}</div><div class="qrow">${foods().map(x=>`<button class="qi" data-a="qf" data-v="${esc(x.id)}"><b>${esc(x.name)}</b><span>${fmt(x.kcal)} kcal, ${fmt(x.p)} g protein</span><i aria-hidden="true">+</i></button>`).join('')}</div></section>
 
 <div class="bento">
@@ -699,7 +708,8 @@ document.addEventListener('click',async e=>{
   if(a==='rvadd'){addFoods(review.map(x=>({...x,src:'ai'})),foodDate);review=null;const m=$('#meal-txt');if(m)m.value='';render();return}
   if(a==='apply'){P.tdee=+v;P.hist=[...(P.hist||[]),{date:t,tdee:+v,reason:'Weekly check-in'}];saveP();toast('Plan updated');render();return}
   if(a==='fadd'){P.foods=[...foods(),{id:'f'+Date.now().toString(36),name:'New food',note:'',kcal:0,p:0,c:0,f:0}];saveP();render();return}
-  if(a==='fdel'){const list=foods().slice();list.splice(+v,1);P.foods=list.length?list:DEF_FOODS.slice();saveP();render();return}
+  if(a==='oats'){const o=foods().find(x=>x.id==='myoats');if(o){const k=qMeal;qMeal=0;addFoods([{...o,src:'preset'}],today());qMeal=k}return}
+  if(a==='fdel'){const list=foods().slice();if(list[+v]&&list[+v].id==='myoats')P.noMyOats=true;list.splice(+v,1);P.foods=list.length?list:DEF_FOODS.slice();saveP();render();return}
   if(a==='freset'){P.foods=null;saveP();render();toast('Typical values restored');return}
   if(a==='brief'){ask('Give me today’s briefing: where I stand this week against the plan, and the 3 most important things to do today.','Today’s briefing');return}
   if(a==='ask'){ask(v);return}
@@ -707,7 +717,7 @@ document.addEventListener('click',async e=>{
 });
 function addFoods(list,date,keepMeal){
   const d=day(date),meal=MEALS[qMeal??defMeal()],ids=[];
-  for(const x of list){const id=Math.random().toString(36).slice(2,10);ids.push(id);d.foods.push({id,name:String(x.name).slice(0,80),kcal:r0(+x.kcal||0),p:r0(+x.p||0),c:r0(+x.c||0),f:r0(+x.f||0),meal:keepMeal&&x.meal?x.meal:meal,src:x.src||'manual',at:Date.now()})}
+  for(const x of list){const id=Math.random().toString(36).slice(2,10);ids.push(id);d.foods.push({id,name:String(x.name).slice(0,80),kcal:r0(+x.kcal||0),p:r0(+x.p||0),c:r0(+x.c||0),f:r0(+x.f||0),pid:x.src==='preset'?x.id:null,meal:keepMeal&&x.meal?x.meal:meal,src:x.src||'manual',at:Date.now()})}
   saveDay(date);render();
   toast((list.length===1?list[0].name:list.length+' items')+' added to '+(keepMeal?'diary':meal),()=>{day(date).foods=day(date).foods.filter(f=>!ids.includes(f.id));saveDay(date);render()});
 }

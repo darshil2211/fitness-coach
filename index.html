@@ -76,6 +76,10 @@ body.setup #fab{display:none}
 .quick{display:grid;gap:10px}
 .qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .qhead h2{font-size:20px}
+.wcard{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.wcard label{color:var(--ink);gap:2px}.wcard label b,.wcard>div b{font:800 19px/1.2 var(--disp)}.wcard label span,.wcard>div span{color:var(--mute);font-size:14px;font-weight:400;display:block}
+.wrow{display:flex;align-items:center;gap:8px;flex:1 1 240px}.wrow input{flex:1;font:800 22px var(--disp);min-height:52px}.unit{font-weight:700;color:var(--mute)}
+.wcard.done{border:2px solid var(--teal)}
 .mine{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
 .oatsbtn{display:flex;align-items:center;gap:14px;width:100%;background:var(--surface);border:2px solid var(--cob);border-radius:22px;padding:14px 18px;cursor:pointer;text-align:left;min-height:72px}
 .oatsbtn i{flex:none;width:44px;height:44px;border-radius:50%;background:var(--cob);color:#fff;display:grid;place-items:center;font:800 24px/1 var(--disp);font-style:normal}
@@ -331,10 +335,14 @@ const MYCHK={id:'mychk',name:'My tandoori chicken',note:'300 g raw thighs, 50 g 
 const MYCHKH={id:'mychkh',name:'Half tandoori chicken',note:'Half the 300 g batch',kcal:199,p:33,c:2,f:6};
 const MINE=[MYOATS,MYCHK,MYCHKH];
 const foods=()=>{const l=(P.foods&&P.foods.length?P.foods:DEF_FOODS).filter(x=>x.id!=='oats'),no=P.noMine||[];if(P.noMyOats&&!no.includes('myoats'))no.push('myoats');return [...MINE.filter(m=>!no.includes(m.id)&&!l.some(x=>x.id===m.id)),...l]};
-function sheetBody(){return `${oatsBtn()}<div class="qhead"><h2 style="font-size:18px">Other foods, add to</h2></div>${mealChips()}${tilesBlock()}<div class="row"><a class="btn alt" href="#food" data-a="shx">Describe or photo a different meal</a></div>`}
+function sheetBody(){return `${oatsBtn()}${weightCard()}<div class="qhead"><h2 style="font-size:18px">Other foods, add to</h2></div>${mealChips()}${tilesBlock()}<div class="row"><a class="btn alt" href="#food" data-a="shx">Describe or photo a different meal</a></div>`}
 function openSheet(){$('#sh-body').innerHTML=sheetBody();$('#sheet').hidden=false;document.body.style.overflow='hidden';$('#sheet .x').focus()}
 function closeSheet(){$('#sheet').hidden=true;document.body.style.overflow=''}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+let wEdit=false;
+function weightCard(){const t=today(),w=(D[t]||{}).weight,tr=trend(),prev=tr.filter(x=>x.date<t).slice(-1)[0];
+ if(w&&!wEdit)return `<div class="wcard done"><div><b>${w.toFixed(1)} kg</b><span>Weight logged today${prev?`. ${(w-prev.w)>0?'+':''}${(w-prev.w).toFixed(1)} kg since ${esc(nice(prev.date))}`:''}</span></div><button class="btn alt" data-a="wedit">Change</button></div>`;
+ return `<form class="wcard" id="wform"><label for="w-in"><b>Log this morning’s weight</b><span>After the toilet, before eating or drinking</span></label><div class="wrow"><input id="w-in" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="${prev?prev.w.toFixed(1):'e.g. 99.4'}" value="${w||''}" aria-label="Weight in kg"><span class="unit">kg</span><button class="btn">Save</button></div></form>`}
 function oatsBtn(){const t=today(),fs=foods(),tf=((D[t]||{}).foods||[]),h=new Date().getHours(),cm=h<16?1:2;
  const one=(id,label,doneLabel,m)=>{const o=fs.find(x=>x.id===id);if(!o)return '';const n=tf.filter(f=>f.pid===id).length;
   return `<button class="oatsbtn${n?' done':''}" data-a="mine" data-v="${id}" data-m="${m}"><i aria-hidden="true">${n?'✓':'+'}</i><span><b>${n?doneLabel+(n>1?' ×'+n:''):label}</b><small>${fmt(o.kcal)} kcal, ${fmt(o.p)} g protein, to ${MEALS[m]}${n?'. Tap to add another':''}</small></span></button>`};
@@ -589,6 +597,7 @@ function vToday(){
   const pctDay=clamp(tt.kcal/pl.budget,0,1.2);
   return `
 ${oatsBtn()}
+${weightCard()}
 <section class="hero">
  <div class="hero-top"><p>${f.cheat?'Cheat day':over?'Over budget today':'Today’s food budget'}</p>${pl.wl!=null?`<p class="goalchip">${P.target} kg by ${esc(nice(P.goalDate))}</p>`:''}</div>
  <div class="eq" aria-label="Budget ${pl.budget} minus food ${tt.kcal} equals ${left} remaining">
@@ -646,6 +655,7 @@ function vProgress(){
   const last=P.hist&&P.hist.length?P.hist[P.hist.length-1]:null,due=!last||last.date<=addD(t,-7);
   const done=P.goal==='lose'&&start>P.target?clamp((start-cur)/(start-P.target),0,1):0;
   return `
+${weightCard()}
 <section class="card"><div class="ph"><h2>${P.goal==='maintain'?'Holding your weight':pl.rem>0?`${pl.rem.toFixed(1)} kg to go`:'Goal weight reached'}</h2><span class="mute">${P.goal==='lose'?r0(done*100)+'% of the way':''}</span></div>
 ${P.goal==='lose'?`<div class="meter big"><i style="width:${done*100}%"></i></div><div class="ends"><span>${start.toFixed(1)} kg start</span><span>${P.target} kg goal</span></div>`:''}
 <div class="stat"><div><small>Trend now</small><b>${cur.toFixed(1)}</b><small>kg</small></div><div><small>Change</small><b>${ch>0?'+':''}${ch.toFixed(1)}</b><small>kg</small></div><div><small>Pace</small><b>${(pl.rateKg).toFixed(2)}</b><small>kg a week</small></div><div><small>Goal reached</small><b class="sm">${eta?esc(nice(eta)):'—'}</b><small>at this pace</small></div></div>
@@ -704,6 +714,7 @@ function setProfile(f){
 document.addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.id==='pf'){const err=setProfile(new FormData(e.target));if(err){$('#pf-err').textContent=err;return}toast('Plan saved');location.hash='today';tab='today';render()}
+  if(e.target.id==='wform'){const v=parseFloat(e.target.querySelector('#w-in').value),t=today();if(!(v>=30&&v<=300)){toast('Enter your weight in kg, e.g. 99.4');return}const d=day(t),old=d.weight;d.weight=r0(v*10)/10;saveDay(t);wEdit=false;render();if(!$('#sheet').hidden)closeSheet();toast(`Weight ${d.weight.toFixed(1)} kg saved`,()=>{if(old)day(t).weight=old;else delete day(t).weight;saveDay(t);render()});return}
   if(e.target.id==='ask'){const q=$('#q').value.trim();if(q){$('#q').value='';ask(q)}}
 });
 document.addEventListener('change',e=>{
@@ -717,6 +728,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b||b.dataset.a==='ex')return;
   const a=b.dataset.a,v=b.dataset.v,t=today();
   if(a==='sheet'){openSheet();return}
+  if(a==='wedit'){wEdit=true;render();if(!$('#sheet').hidden)$('#sh-body').innerHTML=sheetBody();setTimeout(()=>document.querySelector('#w-in')?.focus(),0);return}
   if(a==='shx'){closeSheet();if(b.tagName!=='A')e.preventDefault();return}
   if(a==='go'){location.hash=v;return}
   if(a==='qm'){qMeal=+v;render();if(!$('#sheet').hidden)$('#sh-body').innerHTML=sheetBody();return}
